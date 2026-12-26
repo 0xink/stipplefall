@@ -12,7 +12,10 @@ export function download(blob, name) {
 export function record(canvas, milliseconds) {
   return new Promise((resolve, reject) => {
     const mimeType = VIDEO_TYPES.find((type) => MediaRecorder.isTypeSupported(type));
-    const recorder = new MediaRecorder(canvas.captureStream(30), { mimeType, videoBitsPerSecond: 8e6 });
+    const recorder = new MediaRecorder(canvas.captureStream(30), {
+      mimeType,
+      videoBitsPerSecond: 8e6,
+    });
     const chunks = [];
     recorder.ondataavailable = (e) => chunks.push(e.data);
     recorder.onerror = (e) => reject(e.error);

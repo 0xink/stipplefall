@@ -46,7 +46,8 @@ export function buildGrains(lum, depth, width, height, { contrast = 1.2, cut = 0
   const reach = Math.max(2, Math.round(width / 160));
   const smooth = depth && soften(soften(depth, width, height, reach * 2), width, height, reach * 2);
   const far = smooth && clamped(smooth, width, height);
-  const relief = depth && soften(depth, width, height, reach); // gentler, so edges stay where they are
+  // gentler, so edges stay where they are
+  const relief = depth && soften(depth, width, height, reach);
   const steep = (width * 0.35) / (reach * 2);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
@@ -59,7 +60,8 @@ export function buildGrains(lum, depth, width, height, { contrast = 1.2, cut = 0
       const v = smoothstep(0.14, 0.88, sharp) ** contrast;
       const threshold = thresholds[(y % TILE) * TILE + (x % TILE)];
       if (threshold >= v * HEADROOM) continue;
-      let nx = 0, ny = 0;
+      let nx = 0;
+      let ny = 0;
       if (depth) {
         nx = (far(x - reach, y) - far(x + reach, y)) * steep;
         ny = (far(x, y + reach) - far(x, y - reach)) * steep; // y points up

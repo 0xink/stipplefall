@@ -2,5 +2,8 @@
   "name": "stipplefall",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node --test", "start": "python3 tools/serve.py" }
+  "scripts": {
+    "test": "node --test",
+    "start": "python3 tools/serve.py"
+  }
 }

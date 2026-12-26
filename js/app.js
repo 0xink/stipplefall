@@ -15,14 +15,14 @@ const EXAMPLES = [
 const STEP = 1000 / 60;
 const FLAT = 'Depth is unavailable: the picture stays flat.';
 // how the view and the light behave
-const PARALLAX = 0.07;            // tilt at full relief, as a share of the picture's width
-const TOUCH_RADIUS = 0.055;       // of the grid width
+const PARALLAX = 0.07; // tilt at full relief, as a share of the picture's width
+const TOUCH_RADIUS = 0.055; // of the grid width
 const PRESS_BOOST = 2.4;
 const GRAVITY = 0.11;
-const TILT_EASE = 0.06;           // share of the remaining distance covered each step
+const TILT_EASE = 0.06; // share of the remaining distance covered each step
 const LAMP_EASE = 0.08;
-const IDLE_AFTER = 3000;          // ms without the pointer before the picture moves by itself
-const REST = [-0.6, 0.5];         // light position when nothing should move
+const IDLE_AFTER = 3000; // ms without the pointer before the picture moves by itself
+const REST = [-0.6, 0.5]; // light position when nothing should move
 const REBUILD = new Set(['grain', 'contrast', 'cut']);
 
 const $ = (s) => document.querySelector(s);
@@ -30,20 +30,31 @@ const canvas = $('#out');
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 let renderer = createRenderer(canvas);
 
-const settings = { light: 1, relief: 1, touch: 1, gravity: 1, grain: 1, contrast: 1.2, cut: 0, fps: 60 };
+const settings = {
+  light: 1,
+  relief: 1,
+  touch: 1,
+  gravity: 1,
+  grain: 1,
+  contrast: 1.2,
+  cut: 0,
+  fps: 60,
+};
 const pointer = { x: 0, y: 0, px: 0, py: 0, inside: false, down: false, last: -Infinity };
-let picture;                      // { bitmap, depth, title }
+let picture; // { bitmap, depth, title }
 let grid = { w: 1, h: 1, cell: 1, origin: [0, 0] };
-let shown = '';                   // canvas size the grains were built for
-let resolution = 1;               // lowered while recording, so clips stay small and sharp
+let shown = ''; // canvas size the grains were built for
+let resolution = 1; // lowered while recording, so clips stay small and sharp
 let burst = 0;
 let tilt = [0, 0];
 let lamp = [...REST];
-let request = 0;                  // counts pictures asked for, so late arrivals can be dropped
-let awaiting = 0;                 // the request whose depth is still being worked out
-let woke = 0;                     // last time something changed on its own
+let request = 0; // counts pictures asked for, so late arrivals can be dropped
+let awaiting = 0; // the request whose depth is still being worked out
+let woke = 0; // last time something changed on its own
 
-const say = (text) => { $('#status').textContent = text; };
+const say = (text) => {
+  $('#status').textContent = text;
+};
 
 // ---- picture → grains -------------------------------------------------------
 
@@ -69,11 +80,17 @@ function rebuild(scatter = 0) {
   canvas.height = Math.round(canvas.clientHeight * dpr);
   const cell = Math.max(1, Math.round(settings.grain * Math.max(1, dpr * 0.7)));
   const { bitmap, depth } = picture;
-  const fit = Math.min((canvas.width * 0.94) / bitmap.width, (canvas.height * 0.96) / bitmap.height);
+  const fit = Math.min(
+    (canvas.width * 0.94) / bitmap.width,
+    (canvas.height * 0.96) / bitmap.height,
+  );
   const w = Math.max(1, Math.round((bitmap.width * fit) / cell));
   const h = Math.max(1, Math.round((bitmap.height * fit) / cell));
   // whole pixels, or the grain grid would straddle them
-  const origin = [Math.floor((canvas.width - w * cell) / 2), Math.floor((canvas.height - h * cell) / 2)];
+  const origin = [
+    Math.floor((canvas.width - w * cell) / 2),
+    Math.floor((canvas.height - h * cell) / 2),
+  ];
   grid = { w, h, cell, origin };
   renderer.load(
     buildGrains(sample(bitmap, w, h), depth && sample(depth, w, h), w, h, settings),
@@ -160,7 +177,10 @@ async function openFile(file) {
     bitmap = await createImageBitmap(file);
     const k = 1600 / Math.max(bitmap.width, bitmap.height);
     if (k < 1) {
-      bitmap = await createImageBitmap(bitmap, { resizeWidth: Math.round(bitmap.width * k), resizeQuality: 'high' });
+      bitmap = await createImageBitmap(bitmap, {
+        resizeWidth: Math.round(bitmap.width * k),
+        resizeQuality: 'high',
+      });
     }
   } catch {
     return say('That image could not be read.');
@@ -213,9 +233,15 @@ function step(now) {
   pointer.py = pointer.y;
 }
 
-const draw = () => renderer.draw({
-  origin: grid.origin, tilt, cell: grid.cell, lamp, size: [grid.w, grid.h], strength: settings.light,
-});
+const draw = () =>
+  renderer.draw({
+    origin: grid.origin,
+    tilt,
+    cell: grid.cell,
+    lamp,
+    size: [grid.w, grid.h],
+    strength: settings.light,
+  });
 
 const pace = createPacer();
 let previous = 0;
@@ -229,7 +255,10 @@ function frame(now) {
   owed = Math.min(owed + now - previous, STEP * 4); // fixed steps: same speed on any screen
   previous = now;
   // the slack stops timer jitter from alternating between no step and two
-  while (owed >= STEP - 2) { step(now); owed -= STEP; }
+  while (owed >= STEP - 2) {
+    step(now);
+    owed -= STEP;
+  }
   draw();
 }
 
@@ -241,7 +270,10 @@ function scatter() {
 // ---- input ------------------------------------------------------------------
 
 function point(x, y) {
-  if (!pointer.inside) { pointer.px = x; pointer.py = y; }
+  if (!pointer.inside) {
+    pointer.px = x;
+    pointer.py = y;
+  }
   Object.assign(pointer, { x, y, inside: true, last: performance.now() });
 }
 
@@ -255,7 +287,9 @@ function move(e) {
   );
 }
 
-const release = () => { pointer.inside = pointer.down = false; };
+const release = () => {
+  pointer.inside = pointer.down = false;
+};
 canvas.addEventListener('pointermove', move);
 canvas.addEventListener('pointerdown', (e) => {
   if (!e.isPrimary) return;
@@ -272,7 +306,9 @@ canvas.addEventListener('pointercancel', release);
 canvas.addEventListener('pointerleave', release);
 canvas.addEventListener('blur', release);
 canvas.addEventListener('keydown', (e) => {
-  const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[
+    e.key
+  ];
   if (!way) return;
   e.preventDefault();
   const from = pointer.inside ? pointer : { x: grid.w / 2, y: grid.h / 2 };
@@ -287,24 +323,37 @@ canvas.addEventListener('webglcontextrestored', () => {
 });
 
 addEventListener('dragover', (e) => e.preventDefault());
-addEventListener('drop', (e) => { e.preventDefault(); openFile(e.dataTransfer.files[0]); });
-addEventListener('paste', (e) => { if (e.clipboardData.files[0]) openFile(e.clipboardData.files[0]); });
-$('#file').addEventListener('change', (e) => { openFile(e.target.files[0]); e.target.value = ''; });
+addEventListener('drop', (e) => {
+  e.preventDefault();
+  openFile(e.dataTransfer.files[0]);
+});
+addEventListener('paste', (e) => {
+  if (e.clipboardData.files[0]) openFile(e.clipboardData.files[0]);
+});
+$('#file').addEventListener('change', (e) => {
+  openFile(e.target.files[0]);
+  e.target.value = '';
+});
 $('#open').addEventListener('click', () => $('#file').click());
 $('#scatter').addEventListener('click', scatter);
 
-const refit = () => { if (canvasSize() !== shown) rebuildSoon(); };
+const refit = () => {
+  if (canvasSize() !== shown) rebuildSoon();
+};
 new ResizeObserver(refit).observe(canvas);
 addEventListener('resize', refit); // a screen with another pixel density leaves the CSS size alone
 
 function set(key, value) {
   const input = $(`#${key}`);
   input.value = value; // ranges clamp to their limits
-  if (input.value === '') { // a list refuses anything it does not offer
+  if (input.value === '') {
+    // a list refuses anything it does not offer
     input.value = settings[key];
     const refusal = `${input.labels[0].firstChild.textContent.trim()} does not offer ${value}.`;
     say(refusal);
-    setTimeout(() => { if ($('#status').textContent === refusal) say(''); }, 4000);
+    setTimeout(() => {
+      if ($('#status').textContent === refusal) say('');
+    }, 4000);
     return;
   }
   settings[key] = Number(input.value);
@@ -390,10 +439,14 @@ $('#commands').addEventListener('click', () => palette.open());
 const splash = $('splash-screen');
 if (renderer) {
   const behind = document.querySelectorAll('header, main, footer');
-  behind.forEach((el) => { el.inert = true; });
+  behind.forEach((el) => {
+    el.inert = true;
+  });
   splash.paint = createTitle(splash, still);
   addEventListener('enter', () => {
-    behind.forEach((el) => { el.inert = false; });
+    behind.forEach((el) => {
+      el.inert = false;
+    });
     if (!still.matches) rebuild(500); // assemble again where it can be seen
   });
   await openExample(0);

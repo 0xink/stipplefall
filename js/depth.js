@@ -1,4 +1,5 @@
-// Depth estimation in a worker, so the page stays responsive. The model is fetched on first use only.
+// Depth estimation in a worker, so the page stays responsive.
+// The model is fetched on first use only.
 const LIBRARY = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
 const MODEL = 'onnx-community/depth-anything-v2-small';
 

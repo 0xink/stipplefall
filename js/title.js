@@ -1,11 +1,15 @@
-// The splash title, drawn the same way as the pictures: lit grains, a moving light, a few that fall.
+// The splash title, drawn the same way as the pictures:
+// lit grains, a moving light, a few that fall.
 import { blueNoise, TILE } from './noise.js';
 
 const thresholds = blueNoise();
 
 /** A replacement `paint(canvas)` for <splash-screen>. */
 export function createTitle(splash, still) {
-  let size, grains, drops, cell;
+  let size;
+  let grains;
+  let drops;
+  let cell;
 
   function build(canvas, width, height) {
     canvas.width = width;

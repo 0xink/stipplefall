@@ -10,7 +10,7 @@ export const TILE = 128;
 const KERNEL = [1, 4, 6, 4, 1];
 
 /**
- * A repeating tile of thresholds with no clumps (blue noise, approximately): start from white noise,
+ * A repeating tile of thresholds with no clumps (approximately blue noise): start from white noise,
  * then keep removing the slow variation and spreading the values evenly over [0, 1) again.
  */
 export function blueNoise(rounds = 6) {
@@ -18,16 +18,20 @@ export function blueNoise(rounds = 6) {
   const order = Array.from(values.keys());
   for (let round = 0; round < rounds; round++) {
     const detail = values.map((value, i) => {
-      const x = i % TILE, y = (i - x) / TILE;
+      const x = i % TILE;
+      const y = (i - x) / TILE;
       let blur = 0;
       for (let dy = -2; dy <= 2; dy++) {
         const row = ((y + dy + TILE) % TILE) * TILE;
-        for (let dx = -2; dx <= 2; dx++) blur += values[row + ((x + dx + TILE) % TILE)] * KERNEL[dx + 2] * KERNEL[dy + 2];
+        for (let dx = -2; dx <= 2; dx++)
+          blur += values[row + ((x + dx + TILE) % TILE)] * KERNEL[dx + 2] * KERNEL[dy + 2];
       }
       return value - blur / 256;
     });
     order.sort((a, b) => detail[a] - detail[b]);
-    order.forEach((i, rank) => { values[i] = (rank + 0.5) / values.length; });
+    order.forEach((i, rank) => {
+      values[i] = (rank + 0.5) / values.length;
+    });
   }
   return values;
 }

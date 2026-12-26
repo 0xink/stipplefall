@@ -1,4 +1,4 @@
-/** Caps a requestAnimationFrame loop at `fps` on any screen refresh rate, keeping the right average. */
+/** Caps a requestAnimationFrame loop at `fps` on any refresh rate, keeping the right average. */
 export function createPacer() {
   let due = 0;
   return (now, fps) => {

@@ -4,7 +4,8 @@ import { buildGrains, STRIDE } from '../js/grains.js';
 import { blueNoise, TILE } from '../js/noise.js';
 import { createPacer } from '../js/pacer.js';
 
-const W = 64, H = 64;
+const W = 64;
+const H = 64;
 const flat = (v) => new Float32Array(W * H).fill(v);
 // grains showing without the extra light
 const count = (grains) => grains.filter((v, i) => i % STRIDE === 4 && v < 1).length;
@@ -34,7 +35,8 @@ test('a slope toward the right faces left', () => {
 test('grains of a white picture rarely share a cell', () => {
   const grains = buildGrains(flat(1), null, W, H);
   const cells = new Set();
-  for (let i = 0; i < grains.length; i += STRIDE) cells.add(`${Math.floor(grains[i])},${Math.floor(grains[i + 1])}`);
+  for (let i = 0; i < grains.length; i += STRIDE)
+    cells.add(`${Math.floor(grains[i])},${Math.floor(grains[i + 1])}`);
   assert.ok(cells.size > W * H * 0.97);
 });
 
@@ -43,7 +45,9 @@ test('the noise tile is even and does not clump', () => {
   const mean = tile.reduce((sum, v) => sum + v, 0) / tile.length;
   assert.ok(Math.abs(mean - 0.5) < 0.001);
   // neighbours differ more than in white noise, where the average gap is a third
-  const gap = tile.reduce((sum, v, i) => sum + Math.abs(v - tile[i - (i % TILE) + ((i + 1) % TILE)]), 0) / tile.length;
+  const gap =
+    tile.reduce((sum, v, i) => sum + Math.abs(v - tile[i - (i % TILE) + ((i + 1) % TILE)]), 0) /
+    tile.length;
   assert.ok(gap > 0.38, `gap ${gap}`);
 });
 

@@ -1,6 +1,7 @@
 import { STRIDE } from './grains.js';
 
-// WebGL2. Grains live on the GPU: transform feedback writes each step's positions into a second buffer.
+// WebGL2. Grains live on the GPU:
+// transform feedback writes each step's positions into a second buffer.
 
 const UPDATE = `#version 300 es
 layout(location=0) in vec4 home;    // x, y, depth, shade
@@ -84,12 +85,16 @@ const INK = `#version 300 es
 precision mediump float;
 in float shade;
 out vec4 color;
-void main(){ color = vec4(vec3(.922, .906, .863) * shade, 1.); }`;
+void main(){
+  color = vec4(vec3(.922, .906, .863) * shade, 1.);
+}`;
 
 const NOTHING = `#version 300 es
 precision mediump float;
 out vec4 color;
-void main(){ color = vec4(0.); }`;
+void main(){
+  color = vec4(0.);
+}`;
 
 export function createRenderer(canvas) {
   const gl = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true });
@@ -97,11 +102,15 @@ export function createRenderer(canvas) {
 
   const program = (vertex, fragment, varyings) => {
     const p = gl.createProgram();
-    for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+    for (const [type, source] of [
+      [gl.VERTEX_SHADER, vertex],
+      [gl.FRAGMENT_SHADER, fragment],
+    ]) {
       const shader = gl.createShader(type);
       gl.shaderSource(shader, source);
       gl.compileShader(shader);
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
+        throw new Error(gl.getShaderInfoLog(shader));
       gl.attachShader(p, shader);
     }
     if (varyings) gl.transformFeedbackVaryings(p, varyings, gl.INTERLEAVED_ATTRIBS);
