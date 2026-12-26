@@ -1,0 +1,23 @@
+/* stipple style: black ground, warm off-white ink. Dark only, on purpose. */
+:root { --bg: #000; --text: #ebe7dc; --dim: #8b887f; --line: #2a2925; }
+html, body { margin: 0; height: 100%; }
+body { display: flex; flex-direction: column; background: var(--bg); color: var(--text); font: 13px var(--mono); overflow: hidden; }
+header, footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px; }
+.brand { margin-right: auto; font-weight: 800; font-size: 15px; }
+.brand span { animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+main { position: relative; flex: 1; min-height: 0; }
+canvas#out { display: block; width: 100%; height: 100%; touch-action: none; }
+#number, #title, #status { position: absolute; margin: 0; pointer-events: none; }
+.label { font-size: 11px; letter-spacing: .25em; text-transform: uppercase; }
+#number { top: 8px; right: 24px; }
+#title { top: 4px; left: 24px; font: 400 30px serif; letter-spacing: .14em; text-transform: uppercase; }
+#status { bottom: 8px; left: 0; right: 0; text-align: center; color: var(--dim); }
+footer { justify-content: center; gap: 24px; }
+label { display: flex; align-items: center; gap: 8px; color: var(--dim); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+input[type=range] { width: 130px; accent-color: var(--text); }
+summary { cursor: pointer; color: var(--dim); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+details[open] { flex-basis: 100%; text-align: center; }
+details > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px; padding-top: 12px; }
+kbd { font: inherit; font-size: 11px; border: 1px solid var(--line); padding: 0 4px; }
+@media (prefers-reduced-motion: reduce) { .brand span { animation: none; } }
