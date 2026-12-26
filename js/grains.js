@@ -16,6 +16,24 @@ const smoothstep = (a, b, x) => {
   return t * t * (3 - 2 * t);
 };
 
+/** Box blur, rows then columns. Depth arrives in 256 steps, which would light up as stripes. */
+function soften(values, width, height, radius) {
+  const pass = (from, lines, length, stride, step) => {
+    const to = new Float32Array(from.length);
+    for (let line = 0; line < lines; line++) {
+      const at = (i) => from[line * stride + Math.min(length - 1, Math.max(0, i)) * step];
+      let sum = 0;
+      for (let i = -radius; i <= radius; i++) sum += at(i);
+      for (let i = 0; i < length; i++) {
+        to[line * stride + i * step] = sum / (radius * 2 + 1);
+        sum += at(i + radius + 1) - at(i - radius);
+      }
+    }
+    return to;
+  };
+  return pass(pass(values, height, width, width, 1), width, height, 1, width);
+}
+
 /**
  * lum and depth are width*height arrays in [0, 1]; larger depth is nearer.
  * Returns STRIDE floats per grain: x, y, depth, shade, level, nx, ny. x and y are in grain units.
@@ -27,7 +45,8 @@ export function buildGrains(lum, depth, width, height, { contrast = 1.2, cut = 0
   const at = (x, y) => lum[Math.min(height - 1, Math.max(0, y)) * width + Math.min(width - 1, Math.max(0, x))];
   // surface direction from the depth a few grains either side
   const reach = Math.max(2, Math.round(width / 160));
-  const far = (x, y) => depth[Math.min(height - 1, Math.max(0, y)) * width + Math.min(width - 1, Math.max(0, x))];
+  const smooth = depth && soften(soften(depth, width, height, reach * 2), width, height, reach * 2);
+  const far = (x, y) => smooth[Math.min(height - 1, Math.max(0, y)) * width + Math.min(width - 1, Math.max(0, x))];
   const steep = (width * 0.35) / (reach * 2);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
