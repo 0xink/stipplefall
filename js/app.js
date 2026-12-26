@@ -3,6 +3,7 @@ import { buildGrains } from './grains.js';
 import { createPacer } from './pacer.js';
 import { createRenderer } from './renderer.js';
 import { createTitle } from './title.js';
+import { needsWebGL2 } from '../ui/needs-webgl2.js';
 
 const EXAMPLES = [
   { name: 'bust', title: 'Laurel' },
@@ -398,6 +399,5 @@ if (renderer) {
   await openExample(0);
   requestAnimationFrame(frame);
 } else {
-  splash.remove();
-  say('This page needs WebGL2.');
+  needsWebGL2();
 }
