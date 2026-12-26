@@ -7,26 +7,33 @@ layout(location=0) in vec4 home;    // x, y, depth, shade
 layout(location=1) in vec4 motion;  // offset.xy, velocity.xy
 layout(location=2) in float loose;  // seconds of free fall left
 uniform vec2 pointer, push, tilt;
-uniform float radius, gravity, floorY, burst, seed;
+uniform float radius, gravity, floorY, burst;
+uniform uint seed;
 out vec4 outMotion;
 out float outLoose;
 
-float hash(float n){ return fract(sin(n * 12.9898 + seed) * 43758.5453); }
+// integers, because sine-based noise turns into stripes across a few hundred thousand grains
+float random(uint salt){
+  uint h = uint(gl_VertexID) * 0x9e3779b1u ^ (seed + salt) * 0x85ebca6bu;
+  h = (h ^ (h >> 16)) * 0x7feb352du;
+  h = (h ^ (h >> 15)) * 0x846ca68bu;
+  return float(h >> 8) / 16777216.;
+}
 
 void main(){
   vec2 off = motion.xy, vel = motion.zw;
-  float free = loose, id = float(gl_VertexID % 65521);
+  float free = loose;
   vec2 away = home.xy + tilt * (home.z - .5) + off - pointer;
   float d = length(away);
   if (d < radius) {
     float k = 1. - d / radius;
-    vel += away / max(d, .001) * k * (.25 + .6 * hash(id)) + push * k * .12;
-    free = .5 + hash(id + 1.);
+    vel += away / max(d, .001) * k * (.25 + .6 * random(0u)) + push * k * .12;
+    free = .5 + random(1u);
   }
   if (burst > 0.) {
-    vec2 r = vec2(hash(id + 2.), hash(id + 3.)) - .5;
+    vec2 r = vec2(random(2u), random(3u)) - .5;
     vel += r * burst;
-    free = .4 + hash(id + 4.) * 1.4;
+    free = .4 + random(4u) * 1.4;
   }
   if (free > 0.) {
     vel = vel * .985 + vec2(0., gravity);
@@ -35,7 +42,8 @@ void main(){
     vel = vel * .84 - off * .018;   // damped spring back into the picture
   }
   off += vel;
-  float ground = floorY - hash(id + 5.) * 6.;
+  // the same for a grain on every step, so the pile does not shimmer
+  float ground = floorY - float(gl_VertexID % 7);
   if (home.y + off.y > ground && free > 0.) {
     off.y = ground - home.y;
     vel = vec2(vel.x * .7, -vel.y * .25);
@@ -52,12 +60,15 @@ uniform vec2 canvas, origin, tilt, lamp, size;
 uniform float cell, strength;
 out float shade;
 void main(){
-  vec2 p = origin + (home.xy + tilt * (home.z - .5) + motion.xy) * cell;
+  // Snapped to the grain grid, so neighbours never cover each other. Each grain rounds a little
+  // differently, or the gaps opened by the tilt would line up into contour lines.
+  vec2 nudge = vec2(fract(home.w * 91.7), fract(home.w * 57.3)) - .5;
+  vec2 p = origin + (floor(home.xy + tilt * (home.z - .5) + motion.xy + nudge) + .5) * cell;
   gl_Position = vec4(p / canvas * vec2(2., -2.) + vec2(-1., 1.), 0., 1.);
   gl_PointSize = cell;
   shade = home.w;
 
-  // one hard side light with a gloss and a rim, as in the first halo study
+  // one hard side light with a gloss and a rim
   vec3 n = vec3(surface.yz, sqrt(max(0., 1. - dot(surface.yz, surface.yz))));
   vec3 l = normalize(vec3(lamp * 1.6, .7));
   float key = max(dot(n, l), 0.);
@@ -65,7 +76,7 @@ void main(){
   float rim = pow(1. - n.z, 2.);
   vec2 spot = (lamp * vec2(.5, -.5) + .5) * size;
   float near = 1.35 - .5 * smoothstep(0., 1.1, distance(home.xy, spot) / size.y);
-  float light = (.6 + 1.0 * key * key + gloss * .8 + rim * key) * near;
+  float light = (.45 + .9 * key * key + gloss * .8 + rim * key) * near;
   if (surface.x >= mix(1., light, strength)) gl_Position = vec4(2., 2., 0., 1.);
 }`;
 
@@ -126,8 +137,6 @@ export function createRenderer(canvas) {
   gl.bindBuffer(gl.ARRAY_BUFFER, null);
 
   return {
-    get count() { return count; },
-
     /** New grains. With `scatter`, they start away from home and assemble. */
     load(grains, scatter) {
       count = grains.length / STRIDE;
@@ -157,7 +166,7 @@ export function createRenderer(canvas) {
       gl.uniform1f(update.u('gravity'), gravity);
       gl.uniform1f(update.u('floorY'), floorY);
       gl.uniform1f(update.u('burst'), burst);
-      gl.uniform1f(update.u('seed'), seed);
+      gl.uniform1ui(update.u('seed'), seed);
       gl.bindVertexArray(arrays[front]);
       gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, feedback);
       gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, states[1 - front]);

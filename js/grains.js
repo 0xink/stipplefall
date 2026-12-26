@@ -1,12 +1,5 @@
 // Turns brightness and depth into grains. Pure functions, so they can be tested without a browser.
-
-/** Stable pseudo-random number in [0, 1) for a grain index and a salt. */
-export function hash(i, salt = 0) {
-  let h = i ^ Math.imul(salt + 1, 0x9e3779b1);
-  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
-  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
+import { blueNoise, hash, TILE } from './noise.js';
 
 export const STRIDE = 7;
 const HEADROOM = 1.8; // spare grains for the light to switch on
@@ -15,6 +8,12 @@ const smoothstep = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
+
+const thresholds = blueNoise();
+
+/** Reads a width*height array, repeating the edge values outside it. */
+const clamped = (values, width, height) => (x, y) =>
+  values[Math.min(height - 1, Math.max(0, y)) * width + Math.min(width - 1, Math.max(0, x))];
 
 /** Box blur, rows then columns. Depth arrives in 256 steps, which would light up as stripes. */
 function soften(values, width, height, radius) {
@@ -42,11 +41,12 @@ function soften(values, width, height, radius) {
 export function buildGrains(lum, depth, width, height, { contrast = 1.2, cut = 0 } = {}) {
   const out = new Float32Array(width * height * STRIDE);
   let n = 0;
-  const at = (x, y) => lum[Math.min(height - 1, Math.max(0, y)) * width + Math.min(width - 1, Math.max(0, x))];
+  const at = clamped(lum, width, height);
   // surface direction from the depth a few grains either side
   const reach = Math.max(2, Math.round(width / 160));
   const smooth = depth && soften(soften(depth, width, height, reach * 2), width, height, reach * 2);
-  const far = (x, y) => smooth[Math.min(height - 1, Math.max(0, y)) * width + Math.min(width - 1, Math.max(0, x))];
+  const far = smooth && clamped(smooth, width, height);
+  const relief = depth && soften(depth, width, height, reach); // gentler, so edges stay where they are
   const steep = (width * 0.35) / (reach * 2);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
@@ -57,7 +57,8 @@ export function buildGrains(lum, depth, width, height, { contrast = 1.2, cut = 0
       const sharp = Math.min(1, Math.max(0, lum[i] + (lum[i] - blur) * 1.5));
       // the lower edge is high enough to leave a dark backdrop completely empty
       const v = smoothstep(0.14, 0.88, sharp) ** contrast;
-      if (hash(i) >= v * HEADROOM) continue;
+      const threshold = thresholds[(y % TILE) * TILE + (x % TILE)];
+      if (threshold >= v * HEADROOM) continue;
       let nx = 0, ny = 0;
       if (depth) {
         nx = (far(x - reach, y) - far(x + reach, y)) * steep;
@@ -66,12 +67,13 @@ export function buildGrains(lum, depth, width, height, { contrast = 1.2, cut = 0
         nx /= length;
         ny /= length;
       }
-      const spread = hash(i, 3) > 0.985 ? 7 : 0.9; // a few grains wander: ragged edges
-      out[n++] = x + (hash(i, 1) - 0.5) * spread;
-      out[n++] = y + (hash(i, 2) - 0.5) * spread;
-      out[n++] = depth ? depth[i] : 0.5;
+      // grains sit in the middle of their cell, apart from a few that wander to leave ragged edges
+      const stray = hash(i, 3) > 0.985 ? 7 : 0;
+      out[n++] = x + 0.5 + (hash(i, 1) - 0.5) * stray;
+      out[n++] = y + 0.5 + (hash(i, 2) - 0.5) * stray;
+      out[n++] = depth ? relief[i] : 0.5;
       out[n++] = 0.78 + 0.22 * hash(i, 4);
-      out[n++] = hash(i) / v;
+      out[n++] = threshold / v;
       out[n++] = nx;
       out[n++] = ny;
     }

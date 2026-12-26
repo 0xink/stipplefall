@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>stipplefall</title>
 <meta name="description" content="Photos as grains of light that fall apart when you touch them.">
+<meta property="og:title" content="stipplefall">
+<meta property="og:description" content="Photos as grains of light that fall apart when you touch them.">
+<meta property="og:image" content="https://0xink.github.io/stipplefall/preview.png">
+<link rel="icon" href="favicon.svg">
 <link rel="stylesheet" href="ui/tokens.css">
 <link rel="stylesheet" href="ui/components.css">
 <link rel="stylesheet" href="css/style.css">
@@ -14,13 +18,11 @@
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
-<splash-screen heading="stipplefall" source="#rain">
+<splash-screen heading="stipplefall">
   <p>Photos as grains of light. Touch them and they fall.</p>
   <div class="actions"><button class="btn primary" data-enter autofocus>Look closer</button></div>
-  <p><kbd>Enter</kbd> to start · <kbd>Ctrl</kbd> <kbd>K</kbd> for commands</p>
+  <p class="keys"><kbd>Enter</kbd> to start · <kbd>Ctrl</kbd> <kbd>K</kbd> for commands</p>
 </splash-screen>
-
-<canvas id="rain" width="640" height="160" hidden></canvas>
 
 <header>
   <div class="brand">stipplefall<span>_</span></div>
@@ -36,9 +38,11 @@
 </header>
 
 <main>
-  <canvas id="out" role="img" aria-label="The picture drawn in grains"></canvas>
-  <p id="number" class="label"></p>
-  <h1 id="title"></h1>
+  <div id="caption">
+    <h1 id="title"></h1>
+    <p id="number" class="label"></p>
+  </div>
+  <canvas id="out" tabindex="0" aria-label="The picture drawn in grains. Arrow keys move across it."></canvas>
   <output id="status" class="label" aria-live="polite"></output>
 </main>
 
