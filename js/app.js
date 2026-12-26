@@ -14,7 +14,7 @@ const EXAMPLES = [
 ];
 const STEP = 1000 / 60;
 const FLAT = 'Depth is unavailable: the picture stays flat.';
-// how the view and the light behave
+// how the picture answers the pointer and the light
 const PARALLAX = 0.07; // tilt at full relief, as a share of the picture's width
 const TOUCH_RADIUS = 0.055; // of the grid width
 const PRESS_BOOST = 2.4;
@@ -23,6 +23,7 @@ const TILT_EASE = 0.06; // share of the remaining distance covered each step
 const LAMP_EASE = 0.08;
 const IDLE_AFTER = 3000; // ms without the pointer before the picture moves by itself
 const REST = [-0.6, 0.5]; // light position when nothing should move
+// settings that only take effect once the grains are built again
 const REBUILD = new Set(['grain', 'contrast', 'cut']);
 
 const $ = (s) => document.querySelector(s);
@@ -50,7 +51,7 @@ let tilt = [0, 0];
 let lamp = [...REST];
 let request = 0; // counts pictures asked for, so late arrivals can be dropped
 let awaiting = 0; // the request whose depth is still being worked out
-let woke = 0; // last time something changed on its own
+let woke = 0; // last change made some other way than with the pointer
 
 const say = (text) => {
   $('#status').textContent = text;

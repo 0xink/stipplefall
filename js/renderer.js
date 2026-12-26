@@ -61,7 +61,7 @@ uniform vec2 canvas, origin, tilt, lamp, size;
 uniform float cell, strength;
 out float shade;
 void main(){
-  // Snapped to the grain grid, so neighbours never cover each other. Each grain rounds a little
+  // Snapped to the grain grid, so flat areas do not cover each other. Each grain rounds a little
   // differently, or the gaps opened by the tilt would line up into contour lines.
   vec2 nudge = vec2(fract(home.w * 91.7), fract(home.w * 57.3)) - .5;
   vec2 p = origin + (floor(home.xy + tilt * (home.z - .5) + motion.xy + nudge) + .5) * cell;

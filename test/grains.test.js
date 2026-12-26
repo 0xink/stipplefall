@@ -21,9 +21,10 @@ test('brighter pictures get more grains', () => {
 });
 
 test('cut removes what is far away', () => {
-  const depth = new Float32Array(W * H).map((_, i) => (i % W < W / 2 ? 0.1 : 0.9));
+  // a quarter is far, so keeping the wrong side gives a different count
+  const depth = new Float32Array(W * H).map((_, i) => (i % W < W / 4 ? 0.1 : 0.9));
   const grains = buildGrains(flat(1), depth, W, H, { cut: 0.5 });
-  assert.equal(count(grains), (W * H) / 2);
+  assert.equal(count(grains), (W * H * 3) / 4);
 });
 
 test('a slope toward the right faces left', () => {
